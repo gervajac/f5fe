@@ -1,0 +1,10 @@
+{
+  "name": "Fútbol 5",
+  "short_name": "Fútbol 5",
+  "description": "Estadísticas de tu fútbol 5 con amigos",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2eee4",
+  "theme_color": "#141414",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
