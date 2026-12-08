@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import { api } from "../api";
 export default function AddPlayer({ onCancel, leagues, actualize }: any) {
   const [player, setPlayer] = useState({
     fullname: "",
@@ -19,15 +19,13 @@ export default function AddPlayer({ onCancel, leagues, actualize }: any) {
     }
 
     try {
-      console.log(player, "player");
-      await axios.post(`https://f5be.onrender.com/players`, player);
+      await api.post(`/players`, player);
       onCancel();
       actualize();
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
-  console.log(leagues, "LEAGUES EN MODAL");
   return (
     <div className="fixed inset-0 flex items-center justify-center">
       <div className="absolute inset-0 bg-gray-800  opacity-50"></div>

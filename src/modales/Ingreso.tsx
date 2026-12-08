@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import { api } from "../api";
 export default function Ingreso({ onCancel, actualize }: any) {
   const [user, setUser] = useState({
     fullname: "",
@@ -15,22 +15,18 @@ export default function Ingreso({ onCancel, actualize }: any) {
   };
 
   const handleLogin = async () => {
-    console.log(user, "userrrrrr");
     if (!user.fullname || !user.password) {
-      seterrormsg("Completar todos los campos requeridos.");
+      return seterrormsg("Completar todos los campos requeridos.");
     }
 
     try {
-      const resp: any = await axios.post(
-        `https://f5be.onrender.com/players/login`,
+      const resp: any = await api.post(`/players/login`,
         user
       );
-      console.log(resp, "respdellogin");
       localStorage.setItem("token", resp.data.token);
       onCancel();
       actualize();
     } catch (err) {
-      console.log(err);
       seterrormsg("Credenciales incorrectas, intentá de nuevo.");
     }
   };
@@ -57,6 +53,8 @@ export default function Ingreso({ onCancel, actualize }: any) {
               Contraseña
             </label>
             <input
+              type="password"
+              autoComplete="current-password"
               onInput={(e: any) => handleChange("password", e.target.value)}
               className="w-full p-2 rounded-lg bg-green-400"
             ></input>

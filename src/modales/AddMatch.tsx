@@ -1,8 +1,8 @@
 import { useState } from "react";
-import axios from "axios";
+import { api } from "../api";
 export default function AddMatch({ onCancel, leagues, actualize }: any) {
   const [date, setDate] = useState<any>(null);
-  const [players, setPlayers] = useState(leagues.players);
+  const [players, setPlayers] = useState(leagues.players || []);
   const [tenPlayers, setTenPlayers] = useState<any>([]);
   const [teamOne, setTeamOne] = useState<any>([]);
   const [teamTwo, setTeamTwo] = useState<any>([]);
@@ -18,24 +18,18 @@ export default function AddMatch({ onCancel, leagues, actualize }: any) {
 
   const handleSendReserva = async () => {
     try {
-      console.log(teamOne, teamTwo, date, "INFO");
-      const resp = await axios.post(`https://f5be.onrender.com/matches`, {
+      await api.post(`/matches`, {
         team1: teamOne,
         team2: teamTwo,
         date: date,
         leagueId: leagues._id,
       });
-      console.log("ENTRA??????");
-      console.log(resp, "RESPUESTAAAAAAAAAAAAAAAAAA");
       await actualize();
       onCancel();
     } catch (err) {
-      console.log(err);
-      //   setError("Error al añadir Reserva. Intente más tarde.");
-    }
+        console.error(err);
+      }
   };
-  console.log(players, "PLAYERRRR");
-  console.log(tenPlayers, "tennnnnnPLAYERS");
   return (
     <div className="fixed inset-0 flex items-center justify-center">
       <div className="absolute inset-0 bg-gray-800  opacity-50"></div>
@@ -58,7 +52,6 @@ export default function AddMatch({ onCancel, leagues, actualize }: any) {
                   const filterPlayers = players.filter(
                     (p: any) => p.fullname !== e.target.value
                   );
-                  console.log(filterPlayers, "FILTERPLAYERS");
                   setPlayers(filterPlayers);
                 }}
                 className="border p-3 rounded-lg border-black"
@@ -142,7 +135,6 @@ export default function AddMatch({ onCancel, leagues, actualize }: any) {
                   const filterPlayers = tenPlayers.filter(
                     (p: any) => p !== e.target.value
                   );
-                  console.log(filterPlayers, "FILTERPLAYERS");
                   setTenPlayers(filterPlayers);
                 }}
                 className="border-2 p-1 rounded-lg border-green-700"
@@ -174,7 +166,6 @@ export default function AddMatch({ onCancel, leagues, actualize }: any) {
                   const filterPlayers = tenPlayers.filter(
                     (p: any) => p !== e.target.value
                   );
-                  console.log(filterPlayers, "FILTERPLAYERS");
                   setTenPlayers(filterPlayers);
                 }}
                 className="border-2 p-1 rounded-lg border-green-700"

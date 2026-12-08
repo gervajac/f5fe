@@ -4,9 +4,7 @@ interface AssistanceProps {
   assistanceList: PlayerAttendance[];
 }
 
-export const Assistance: React.FC<AssistanceProps> = ({ assistanceList }) => {
-  console.log(assistanceList, "list??");
-  return (
+export const Assistance: React.FC<AssistanceProps> = ({ assistanceList }) => {  return (
     <div className="flex flex-col justify-center items-center w-full">
       <h1 className="text-lg text-center font-bold underline">
         Asistencia perfecta

@@ -1,48 +1,44 @@
-import axios from "axios";
+import { api } from "../api";
 export default function NextMatch({ nextMatch, actualize, admin }: any) {
-  console.log(nextMatch, "NEXTMATCHH");
   const HandleWinnerTeam1 = async () => {
     try {
-      const resp = await axios.patch(`https://f5be.onrender.com/matches/`, {
+      await api.patch(`/matches`, {
         id: nextMatch._id,
         winner: nextMatch.team1,
         losser: nextMatch.team2,
         tie: false,
       });
-      console.log(resp, "respuestawinner1");
       actualize();
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
 
   const HandleWinnerTeam2 = async () => {
     try {
-      const resp = await axios.patch(`https://f5be.onrender.com/matches/`, {
+      await api.patch(`/matches`, {
         id: nextMatch._id,
         winner: nextMatch.team2,
         losser: nextMatch.team1,
         tie: false,
       });
-      console.log(resp, "respuestawinner2");
       actualize();
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
 
   const HandleTie = async () => {
     try {
-      const resp = await axios.patch(`https://f5be.onrender.com/matches/`, {
+      await api.patch(`/matches`, {
         id: nextMatch._id,
         winner: nextMatch.team2,
         losser: nextMatch.team1,
         tie: true,
       });
-      console.log(resp, "empate");
       actualize();
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
 

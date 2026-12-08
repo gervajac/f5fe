@@ -1,6 +1,4 @@
-export default function RecentMatches({ recentMatches }: any) {
-  console.log(recentMatches, "recentttt");
-  return (
+export default function RecentMatches({ recentMatches }: any) {  return (
     <section className="flex flex-col justify-center h-auto items-center w-full">
       <div className="flex flex-col w-full bg-green-300 h-[40px] border-b-2 border-white">
         <div className="flex flex-row justify-center w-full">

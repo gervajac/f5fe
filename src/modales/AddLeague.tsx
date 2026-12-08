@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import { api } from "../api";
 export default function AddLeague({ onCancel, actualize }: any) {
   const [league, setLeague] = useState({
     name: "",
@@ -21,12 +21,11 @@ export default function AddLeague({ onCancel, actualize }: any) {
     }
 
     try {
-      console.log(league, "ligaenviada");
-      await axios.post(`https://f5be.onrender.com/league`, league);
+      await api.post(`/league`, league);
       onCancel();
       actualize();
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
   return (

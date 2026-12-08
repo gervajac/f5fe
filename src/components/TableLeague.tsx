@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import axios from "axios";
+import { api, isAdminLogged } from "../api";
 import AddPlayer from "../modales/AddPlayer";
 import AddMatch from "../modales/AddMatch";
 import NextMatch from "./NextMatch";
@@ -34,48 +34,39 @@ export function TableLeague() {
   const [leagueName, setLeagueName] = useState(
     league ? league : "FutbolMiercoles"
   );
-
-  console.log(league, "LEAGUE??????");
   useEffect(() => {
     const fetchData = async () => {
-      const accessToken: any = localStorage.getItem("token");
-      console.log(league, "LEAGUE??????");
-      console.log(accessToken, "1");
-      if (accessToken) {
-        const tokenData = JSON.parse(atob(accessToken.split(".")[1]));
-        if (tokenData.admin) {
-          console.log(tokenData, "tokendata?");
-          setAdmin(true);
-        }
-      }
+      setAdmin(isAdminLogged());
       try {
-        console.log(leagueName, "nombre de liga");
-        const resp = await axios.get(
-          `https://f5be.onrender.com/league/${encodeURIComponent(
-            leagueName
-          )}/${shortBy}`
+        const resp = await api.get(
+          `/league/${encodeURIComponent(leagueName)}/${shortBy}`
         );
-        console.log(resp, "respssss");
         setLigasTotales(resp.data.allLeagues);
         setLeagueData(resp.data.league);
         setLeaguesData(resp.data.league);
-        setPlayers(resp.data.players);
+        setPlayers(
+          // jugadores de una liga sin partidos llegan sin estadísticas: mostrar 0
+          (resp.data.players || []).map((p: any) => ({
+            matchesPlayed: 0,
+            winnerCount: 0,
+            tieCount: 0,
+            loserCount: 0,
+            ...p,
+          }))
+        );
         setRecentMatches(resp.data.recentMatches);
         setColdPlayers(resp.data.losingplayers);
         setFirePlayers(resp.data.fireplayers);
         setAttendance(resp.data.perfectAttendence);
         setLoading(false);
         setNextMatch(resp.data.lastMatch);
-        console.log(leagueData, "leaguedata");
       } catch (err) {
-        console.log(err);
+        console.error(err);
       }
     };
     fetchData();
     setRefresh(false);
   }, [refresh, shortBy]);
-  console.log(leagueData, "dassdadsadsa");
-  console.log(shortBy, "filter");
   if (!loading) {
     return (
       <section className="flex justify-start flex-col items-center w-full h-auto mb-2 bg-green-100 min-h-screen">
@@ -91,7 +82,6 @@ export function TableLeague() {
         </div>
         <select
           onChange={(e: any) => {
-            console.log(e.target.value, "VALUEEEEEEEEE");
             setLeagueName(e.target.value);
             setRefresh(true);
           }}
@@ -141,7 +131,13 @@ export function TableLeague() {
                 </g>{" "}
               </g>
             </svg>
-            <h1>{leagueData && leagueData.name}</h1>
+            <h1>
+              {leagueData
+                ? leagueData.name
+                : admin
+                ? "Todavía no hay ligas: creá una con Añadir Liga"
+                : "Liga no encontrada"}
+            </h1>
           </div>
         </div>
         <div className="flex justify-around items-center flex-row bg-green-200 w-full">
@@ -240,18 +236,22 @@ export function TableLeague() {
         </div>
         {admin ? (
           <div className="flex justify-around items-center flex-row bg-green-200 w-full h-[50px] p-2">
-            <button
-              onClick={() => setAddMatch(true)}
-              className="flex flex-col justify-center items-center bg-green-300 h-[40px] w-auto p-2 rounded-lg"
-            >
-              Añadir Partido
-            </button>
-            <button
-              onClick={() => setAddPlayer(true)}
-              className="flex flex-col justify-center items-center bg-green-300 h-[40px] w-auto p-2 rounded-lg"
-            >
-              Añadir Jugador
-            </button>
+            {leagueData && (
+              <button
+                onClick={() => setAddMatch(true)}
+                className="flex flex-col justify-center items-center bg-green-300 h-[40px] w-auto p-2 rounded-lg"
+              >
+                Añadir Partido
+              </button>
+            )}
+            {leagueData && (
+              <button
+                onClick={() => setAddPlayer(true)}
+                className="flex flex-col justify-center items-center bg-green-300 h-[40px] w-auto p-2 rounded-lg"
+              >
+                Añadir Jugador
+              </button>
+            )}
             <button
               onClick={() => setAddLeague(true)}
               className="flex flex-col justify-center items-center bg-green-300 h-[40px] w-auto p-2 rounded-lg"
@@ -341,14 +341,14 @@ export function TableLeague() {
           </h1>
           {recentMatches && <RecentMatches recentMatches={recentMatches} />}
         </div>
-        {addMatch && (
+        {addMatch && leagueData && (
           <AddMatch
             onCancel={() => setAddMatch(false)}
             leagues={leagueData}
-            actualize={() => console.log("REFRESCA????????????")}
+            actualize={() => setRefresh(true)}
           />
         )}
-        {addPlayer && (
+        {addPlayer && leaguesData && (
           <AddPlayer
             onCancel={() => setAddPlayer(false)}
             leagues={leaguesData}
