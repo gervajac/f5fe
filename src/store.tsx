@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, isAdminLogged, setToken } from "./lib/api";
-import type { LeagueData, LeagueInfo, Match, MatchInput, Player } from "./lib/types";
+import type { CareerEntry, LeagueData, LeagueInfo, Match, MatchInput, Player, PlayerWithLeagues } from "./lib/types";
 
 export type Tab = "inicio" | "tabla" | "partidos" | "jugadores";
 
@@ -11,6 +11,7 @@ export type Sheet =
   | { type: "league"; edit: boolean }
   | { type: "addPlayer" }
   | { type: "menu" }
+  | { type: "links" }
   | null;
 
 export interface Toast {
@@ -34,7 +35,8 @@ interface Store {
   reload: () => void;
   tab: Tab;
   setTab: (tab: Tab) => void;
-  season: string;
+  /** temporada elegida a mano; null = la activa por defecto (ver useDerived) */
+  season: string | null;
   setSeason: (season: string) => void;
   sheet: Sheet;
   openSheet: (sheet: Sheet) => void;
@@ -46,6 +48,10 @@ interface Store {
   addPlayer: (fullname: string) => Promise<Player>;
   updatePlayer: (id: string, patch: { fullname?: string; image?: string }) => Promise<void>;
   removePlayer: (id: string) => Promise<void>;
+  fetchCareer: (id: string) => Promise<CareerEntry[]>;
+  fetchAllPlayers: () => Promise<PlayerWithLeagues[]>;
+  linkPlayers: (ids: string[]) => Promise<void>;
+  unlinkPlayer: (id: string) => Promise<void>;
   saveLeague: (input: Omit<LeagueInfo, "_id">, id?: string) => Promise<void>;
   toasts: Toast[];
   toast: (text: string, kind?: Toast["kind"]) => void;
@@ -92,7 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const wanted = params.get("tab") as Tab;
     return TABS.includes(wanted) ? wanted : "inicio";
   });
-  const [season, setSeason] = useState("all");
+  const [season, setSeason] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [admin, setAdmin] = useState(isAdminLogged);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -211,7 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     selectLeague: (id) => {
       const league = leagues.find((l) => l._id === id);
       if (league) localStorage.setItem("f5:lastLeague", league.name);
-      setSeason("all");
+      setSeason(null);
       setData(null);
       setLeagueId(id);
     },
@@ -273,6 +279,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const fresh = await track(api<LeagueData>(`/v2/leagues/${leagueId}`));
       update(() => fresh);
     },
+    fetchCareer: async (id) => (await api<{ entries: CareerEntry[] }>(`/v2/players/${id}/career`)).entries,
+    fetchAllPlayers: () => track(api<PlayerWithLeagues[]>("/v2/players")),
+    linkPlayers: async (ids) => {
+      await write("/v2/players/link", "POST", { ids });
+      const fresh = await track(api<LeagueData>(`/v2/leagues/${leagueId}`));
+      update(() => fresh);
+    },
+    unlinkPlayer: async (id) => {
+      await write(`/v2/players/${id}/link`, "DELETE");
+      const fresh = await track(api<LeagueData>(`/v2/leagues/${leagueId}`));
+      update(() => fresh);
+    },
     removePlayer: async (id) => {
       await write(`/v2/leagues/${leagueId}/players/${id}`, "DELETE");
       update((current) => ({ ...current, players: current.players.filter((p) => p._id !== id) }));
@@ -286,7 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const { league } = await write<{ league: LeagueInfo }>("/league", "POST", input);
         wantedLeague.current = league._id;
         setLeagues((list) => [...list, { ...league, matchCount: 0, playerCount: 0 }]);
-        setSeason("all");
+        setSeason(null);
         setData(null);
         setLeagueId(league._id);
       }

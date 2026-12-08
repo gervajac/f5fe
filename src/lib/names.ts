@@ -64,3 +64,40 @@ export function parsePastedList(text: string, names: string[], score: (name: str
     return { text: line, match };
   });
 }
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const current = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[b.length];
+}
+
+function commonPrefix(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  return n;
+}
+
+/**
+ * ¿Dos nombres parecen la misma persona? ("Gerva Jacob" / "Gervasio Jacob", "Juan Wagner" / "Juan Wagnerr").
+ * Solo sugiere: la confirmación siempre es de quien administra.
+ */
+export function looksLikeSamePerson(a: string, b: string): boolean {
+  const ta = normalize(a).split(" ");
+  const tb = normalize(b).split(" ");
+  const first = (x: string, y: string) =>
+    x === y || commonPrefix(x, y) >= 3 || (Math.min(x.length, y.length) >= 4 && editDistance(x, y) <= 1);
+  if (!first(ta[0], tb[0])) return false;
+  // Un nombre suelto ("Catriel") alcanza si coincide bien con el otro
+  if (ta.length === 1 || tb.length === 1) return ta[0] === tb[0] || commonPrefix(ta[0], tb[0]) >= 5;
+  const surname = (x: string, y: string) =>
+    x === y || (Math.min(x.length, y.length) >= 4 && (editDistance(x, y) <= 1 || x.startsWith(y) || y.startsWith(x)));
+  return ta.slice(1).some((x) => tb.slice(1).some((y) => surname(x, y)));
+}

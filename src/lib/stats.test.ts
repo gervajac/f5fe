@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { balanceTeams, computeStats, outcomeFor, playerDetail, seasonsOf, sortStats } from "./stats";
 import { suggestDates, weekdayOf, formatDate } from "./dates";
-import { parsePastedList, shortNames } from "./names";
+import { looksLikeSamePerson, parsePastedList, shortNames } from "./names";
+import { defaultSeason } from "../derived";
 import type { Match, Result } from "./types";
 
 let id = 0;
@@ -111,6 +112,42 @@ describe("nombres", () => {
   it("no asigna el mismo jugador dos veces", () => {
     const lines = parsePastedList("Guido\nGuido", names, score);
     expect(lines.map((l) => l.match)).toEqual(["Guido Jacob", "Guido Perez"]);
+  });
+
+  it("sugiere quién es la misma persona en otra liga", () => {
+    const same: [string, string][] = [
+      ["Gervasio Jacob", "Gerva Jacob"],
+      ["Dario Jacob", "Dario Agustin Jacob"],
+      ["Damian Jacob", "Damian Jacob Falcone"],
+      ["Franco Enrique Maier", "Franco Maier"],
+      ["Juan Wagner", "Juan Wagnerr"],
+      ["Bufa Gottig", "Bufa Gotig"],
+      ["Matias Mildenberger", "Mati milden"],
+      ["Roman Ruiz Moreno", "Roman R Moreno"],
+      ["Catriel Bauer", "Catriel"],
+      ["Eric Jacob", "Eric  Jacob"],
+      ["Luciano Goette", "Lucho Goette"],
+      ["Tomi Leaniz", "Tomas Leaniz"],
+    ];
+    for (const [a, b] of same) expect([a, b, looksLikeSamePerson(a, b)]).toEqual([a, b, true]);
+    const different: [string, string][] = [
+      ["Dario Jacob", "Damian Jacob Falcone"],
+      ["Elias Jacob", "Eric  Jacob"],
+      ["Gervasio Jacob", "Guido Raul Jacob"],
+      ["Tati Goette", "Lucho Goette"],
+      ["Juan Wagner", "Juan Bolzan"],
+      ["Juanjo Weinbinder", "Juan Wagnerr"],
+      ["Mauro Usinger", "Lautaro Usinger"],
+      ["Francis Jacob", "Fran Boretto"],
+      ["Leo Erhardt", "Leo vera"],
+    ];
+    for (const [a, b] of different) expect([a, b, looksLikeSamePerson(a, b)]).toEqual([a, b, false]);
+  });
+
+  it("temporada por defecto: el año en curso o el último con partidos", () => {
+    expect(defaultSeason(["2026", "2025", "2024"], "2026")).toBe("2026");
+    expect(defaultSeason(["2025", "2024"], "2026")).toBe("2025");
+    expect(defaultSeason([], "2026")).toBe("all");
   });
 
   it("acorta nombres sin ambigüedad", () => {

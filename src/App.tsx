@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore, type Tab } from "./store";
 import { Button, EmptyState, Icon, Spinner, cx, type IconName } from "./ui/kit";
 import { Home } from "./views/Home";
+import { LinksSheet } from "./views/LinksSheet";
 import { MatchEditor } from "./views/MatchEditor";
 import { MatchesView } from "./views/MatchesView";
 import { PlayerSheet } from "./views/PlayerSheet";
@@ -190,6 +191,7 @@ export function App() {
       {sheet?.type === "league" && <LeagueSheet edit={sheet.edit} />}
       {sheet?.type === "addPlayer" && <AddPlayerSheet />}
       {sheet?.type === "menu" && <MenuSheet />}
+      {sheet?.type === "links" && <LinksSheet />}
 
       <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2 px-4" aria-live="polite">
         {toasts.map((toast) => (

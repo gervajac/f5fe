@@ -5,19 +5,19 @@ import { useStore } from "../store";
 import { Avatar, Chip, EmptyState, Form, cx } from "../ui/kit";
 
 export function SeasonChips() {
-  const { season, setSeason } = useStore();
-  const { seasons } = useDerived();
-  if (seasons.length < 2) return null;
+  const { setSeason } = useStore();
+  const { seasons, season } = useDerived();
+  if (seasons.length === 0) return null;
   return (
     <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-      <Chip active={season === "all"} onClick={() => setSeason("all")}>
-        Histórico
-      </Chip>
       {seasons.map((year) => (
         <Chip key={year} active={season === year} onClick={() => setSeason(year)}>
           {year}
         </Chip>
       ))}
+      <Chip active={season === "all"} onClick={() => setSeason("all")}>
+        Histórico
+      </Chip>
     </div>
   );
 }

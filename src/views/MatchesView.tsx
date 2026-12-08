@@ -9,8 +9,8 @@ import { SeasonChips } from "./Standings";
 const PAGE = 20;
 
 export function MatchesView() {
-  const { admin, openSheet, season } = useStore();
-  const { seasonMatches, short } = useDerived();
+  const { admin, openSheet } = useStore();
+  const { seasonMatches, short, season } = useDerived();
   const [shown, setShown] = useState(PAGE);
   const [shownFor, setShownFor] = useState(season);
   if (shownFor !== season) {

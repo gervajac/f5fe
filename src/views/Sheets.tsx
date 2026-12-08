@@ -153,7 +153,7 @@ export function AddPlayerSheet() {
 }
 
 export function MenuSheet() {
-  const { admin, data, openSheet, logout, toast, reload } = useStore();
+  const { admin, data, leagues, openSheet, logout, toast, reload } = useStore();
   const item = (icon: IconName, label: string, onClick: () => void, tone = "") => (
     <button
       type="button"
@@ -171,6 +171,7 @@ export function MenuSheet() {
           <>
             {data && item("plus", "Armar partido", () => openSheet({ type: "match" }))}
             {data && item("users", "Agregar jugadores", () => openSheet({ type: "addPlayer" }))}
+            {data && leagues.length > 1 && item("swap", "Mismos jugadores en otra liga", () => openSheet({ type: "links" }))}
             {data && item("edit", "Editar liga", () => openSheet({ type: "league", edit: true }))}
             {item("ball", "Nueva liga", () => openSheet({ type: "league", edit: false }))}
           </>

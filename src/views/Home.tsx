@@ -6,6 +6,7 @@ import type { Match, Result } from "../lib/types";
 import { useStore } from "../store";
 import { Avatar, Button, Card, EmptyState, Icon, SectionTitle, cx } from "../ui/kit";
 import { MatchCard, shareText, whatsappLink } from "../ui/match";
+import { SeasonChips } from "./Standings";
 
 function NextMatch({ match }: { match: Match }) {
   const { admin, data, openSheet, saveMatch, toast } = useStore();
@@ -159,11 +160,11 @@ function StreakList({
 
 export function Home() {
   const { data, admin, openSheet, setTab } = useStore();
-  const { matches, pending, stats, short } = useDerived();
+  const { matches, pending, stats, seasonStats, seasonLabel, short } = useDerived();
   if (!data) return null;
 
   const done = played(matches);
-  const top = sortStats(stats, "pg").slice(0, 3);
+  const top = sortStats(seasonStats, "pg").slice(0, 3);
   const pick = (key: "winStreak" | "loseStreak" | "attendance", min: number, unit: string) =>
     stats
       .filter((s) => s[key] >= min)
@@ -222,8 +223,11 @@ export function Home() {
                 </button>
               }
             >
-              Podio histórico
+              Podio {seasonLabel}
             </SectionTitle>
+            <div className="mb-3">
+              <SeasonChips />
+            </div>
             <Card className="px-3 pt-4">
               <Podium top={top} />
             </Card>

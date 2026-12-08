@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useDerived } from "../derived";
 import { formatDate } from "../lib/dates";
-import { playerDetail, type Outcome, type Versus } from "../lib/stats";
+import { bySeason, computeStats, outcomeFor, playerDetail, yearOf, type Outcome, type Versus } from "../lib/stats";
+import type { CareerEntry } from "../lib/types";
 import { useStore } from "../store";
-import { Avatar, Button, Field, Form, SheetFrame, cx, inputClass } from "../ui/kit";
+import { Avatar, Button, Chip, Field, Form, SheetFrame, Spinner, cx, inputClass } from "../ui/kit";
 
 const OUTCOME: Record<Outcome, { label: string; className: string }> = {
   W: { label: "G", className: "bg-win text-white" },
@@ -99,15 +100,111 @@ function EditPlayer({ id, name, image, canRemove, onDone }: { id: string; name: 
   );
 }
 
+interface Tally {
+  label: string;
+  hint?: string;
+  pj: number;
+  pg: number;
+  pe: number;
+  pp: number;
+}
+
+function tallyOf(label: string, outcomes: Outcome[], hint?: string): Tally {
+  const count = (o: Outcome) => outcomes.filter((x) => x === o).length;
+  return { label, hint, pj: outcomes.length, pg: count("W"), pe: count("D"), pp: count("L") };
+}
+
+const pct = (t: { pj: number; pg: number }) => (t.pj ? Math.round((t.pg / t.pj) * 100) : 0);
+
+function TallyTable({ title, rows }: { title: string; rows: Tally[] }) {
+  return (
+    <div>
+      <h4 className="mb-2 border-t-[3px] border-ink pt-1.5 text-2xl font-extrabold">{title}</h4>
+      <div className="overflow-hidden rounded-md border-[1.5px] border-ink bg-card">
+        <div className="flex items-center bg-ink py-1.5 pr-2 pl-3 font-display text-sm font-bold tracking-wider text-bg uppercase">
+          <span className="flex-1" />
+          {["PJ", "PG", "PE", "PP", "%"].map((column) => (
+            <span key={column} className="w-10 text-center">
+              {column}
+            </span>
+          ))}
+        </div>
+        {rows.map((row) => (
+          <div key={row.label + (row.hint || "")} className="flex items-center border-b border-line py-2 pr-2 pl-3 last:border-0">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold">{row.label}</span>
+              {row.hint && <span className="block truncate text-xs text-mute">{row.hint}</span>}
+            </span>
+            {[row.pj, row.pg, row.pe, row.pp, pct(row)].map((value, i) => (
+              <span key={i} className={cx("w-10 text-center font-display text-xl leading-none tabular-nums", i === 1 ? "font-extrabold" : "font-semibold text-ink/70")}>
+                {value}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Suma de una persona en todas las ligas donde juega (aunque figure con otro nombre). */
+function CareerView({ career }: { career: CareerEntry[] }) {
+  const outcomesOf = (entry: CareerEntry, year?: string) =>
+    entry.matches
+      .filter((match) => !year || yearOf(match) === year)
+      .map((match) => outcomeFor(match, entry.player.fullname))
+      .filter((o): o is Outcome => o !== null);
+
+  const total = tallyOf("Total", career.flatMap((entry) => outcomesOf(entry)));
+  const byLeague = career.map((entry) => tallyOf(entry.league.name, outcomesOf(entry), `como ${entry.player.fullname}`));
+  const years = [...new Set(career.flatMap((entry) => entry.matches.filter((m) => m.result).map(yearOf)))].sort().reverse();
+  const byYear = years.map((year) => tallyOf(year, career.flatMap((entry) => outcomesOf(entry, year))));
+
+  return (
+    <>
+      <div className="grid grid-cols-5 gap-1.5">
+        <Stat label="Jugados" value={total.pj} />
+        <Stat label="Ganados" value={total.pg} tone="text-win" />
+        <Stat label="Empates" value={total.pe} tone="text-tie" />
+        <Stat label="Perdidos" value={total.pp} tone="text-loss" />
+        <Stat label="Victorias" value={`${pct(total)}%`} tone="text-ink" />
+      </div>
+      <TallyTable title="Por liga" rows={byLeague} />
+      {byYear.length > 0 && <TallyTable title="Por temporada" rows={byYear} />}
+    </>
+  );
+}
+
 export function PlayerSheet({ name }: { name: string }) {
-  const { admin, openSheet } = useStore();
-  const { matches, statsByName, playerByName, short } = useDerived();
+  const { admin, openSheet, fetchCareer } = useStore();
+  const { matches, seasons, season, playerByName, short } = useDerived();
   const [editing, setEditing] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // Qué se mira: un año, "all" (histórico de esta liga) o "career" (todas las ligas)
+  const [scope, setScope] = useState<string>(season);
+  const [career, setCareer] = useState<CareerEntry[] | null>(null);
   const player = playerByName.get(name);
-  const stat = statsByName.get(name);
-  const detail = useMemo(() => playerDetail(name, matches), [name, matches]);
   const close = () => openSheet(null);
+
+  const playerId = player?._id;
+  const linked = !!player?.person;
+  useEffect(() => {
+    if (!playerId || !linked) return;
+    let cancelled = false;
+    fetchCareer(playerId)
+      .then((entries) => !cancelled && setCareer(entries))
+      .catch(() => !cancelled && setCareer([]));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerId, linked]);
+
+  const scoped = useMemo(() => bySeason(matches, scope === "career" ? "all" : scope), [matches, scope]);
+  const stat = useMemo(() => computeStats(scoped).find((s) => s.name === name), [scoped, name]);
+  const detail = useMemo(() => playerDetail(name, scoped), [name, scoped]);
+  const everPlayed = useMemo(() => matches.some((m) => m.team1.includes(name) || m.team2.includes(name)), [matches, name]);
+  const otherLeagues = career ? new Set(career.map((entry) => entry.league._id)).size : 0;
 
   // Socio: con quien más gana. Bestia negra: contra quien más pierde. Piden un mínimo de partidos juntos.
   const pj = stat?.pj || 0;
@@ -123,13 +220,13 @@ export function PlayerSheet({ name }: { name: string }) {
           <Avatar name={name} image={player?.image} size={72} />
           <div className="min-w-0 flex-1">
             <h3 className="text-4xl font-extrabold break-words">{name}</h3>
-            {stat ? (
+            {stat && scope !== "career" ? (
               <p className="mt-1 flex items-center gap-2 text-sm text-mute">
                 <Form form={stat.form} size={9} />
                 {stat.lastPlayed && <span>Último: {formatDate(stat.lastPlayed)}</span>}
               </p>
             ) : (
-              <p className="mt-1 text-sm text-mute">Todavía no jugó</p>
+              !everPlayed && <p className="mt-1 text-sm text-mute">Todavía no jugó</p>
             )}
           </div>
           {admin && player && !editing && (
@@ -144,7 +241,7 @@ export function PlayerSheet({ name }: { name: string }) {
             id={player._id}
             name={name}
             image={player.image}
-            canRemove={!detail.history.length && !matches.some((m) => m.team1.includes(name) || m.team2.includes(name))}
+            canRemove={!everPlayed}
             onDone={(newName) => {
               setEditing(false);
               if (newName === null) close();
@@ -153,7 +250,42 @@ export function PlayerSheet({ name }: { name: string }) {
           />
         )}
 
-        {stat && (
+        {(everPlayed || linked) && (
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+            {seasons.map((year) => (
+              <Chip key={year} active={scope === year} onClick={() => setScope(year)}>
+                {year}
+              </Chip>
+            ))}
+            <Chip active={scope === "all"} onClick={() => setScope("all")}>
+              Histórico
+            </Chip>
+            {linked && (
+              <Chip active={scope === "career"} onClick={() => setScope("career")}>
+                {otherLeagues > 1 ? `Las ${otherLeagues} ligas` : "Todas las ligas"}
+              </Chip>
+            )}
+          </div>
+        )}
+
+        {scope === "career" &&
+          (career === null ? (
+            <p className="flex items-center justify-center gap-2 py-6 text-sm text-mute">
+              <Spinner /> Sumando sus ligas…
+            </p>
+          ) : career.length === 0 ? (
+            <p className="py-6 text-center text-sm text-mute">No pude traer sus otras ligas. Probá de nuevo en un rato.</p>
+          ) : (
+            <CareerView career={career} />
+          ))}
+
+        {scope !== "career" && !stat && everPlayed && (
+          <p className="rounded-md border border-line bg-card px-4 py-6 text-center text-sm text-mute">
+            No jugó en {scope === "all" ? "esta liga" : scope}.
+          </p>
+        )}
+
+        {scope !== "career" && stat && (
           <>
             <div className="grid grid-cols-5 gap-1.5">
               <Stat label="Jugados" value={stat.pj} />
